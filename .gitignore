@@ -4,8 +4,11 @@ mappings.db-shm
 mappings.db-wal
 *.db*
 
-# Environment Variables
-.env
+# Public Config (Base)
+.env.example
+
+# Files below are still ignored for security
+faces_cache/
 
 # JSON Examples / Test Data
 exemplo.json
