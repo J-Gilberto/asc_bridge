@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+httpx
+python-multipart
+pydantic-settings
+sqlalchemy
+python-dotenv
+requests
+Pillow

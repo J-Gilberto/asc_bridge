@@ -1,0 +1,25 @@
+# Local Database
+mappings.db
+mappings.db-shm
+mappings.db-wal
+*.db*
+
+# Environment Variables
+.env
+
+# JSON Examples / Test Data
+exemplo.json
+*.json
+
+# Test Scripts
+scripts/
+tests/
+test_*.py
+
+# Python Cache
+__pycache__/
+*.pyc
+
+# IDEs
+.vscode/
+.idea/
