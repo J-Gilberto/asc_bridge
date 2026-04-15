@@ -11,8 +11,13 @@ mappings.db-wal
 faces_cache/
 
 # JSON Examples / Test Data
+test_data/
 exemplo.json
 *.json
+
+# Logs and Debug
+logs/
+*.log
 
 # Test Scripts
 scripts/
@@ -26,3 +31,7 @@ __pycache__/
 # IDEs
 .vscode/
 .idea/
+
+# Windows
+Thumbs.db
+Desktop.ini
