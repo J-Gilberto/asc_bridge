@@ -5,6 +5,7 @@ mappings.db-wal
 *.db*
 
 # Public Config (Base)
+.env
 .env.example
 
 # Files below are still ignored for security
@@ -19,10 +20,22 @@ exemplo.json
 logs/
 *.log
 
-# Test Scripts
+# Test Scripts and Tools
 scripts/
 tests/
 test_*.py
+inspect_cam.py
+debug_*.py
+patch_*.py
+truncate_mock.py
+check_db.py
+verify_*.py
+
+# Test Assets
+*.jpeg
+*.jpg
+*.png
+!app/static/** # Exemplo: não ignorar imagens da aplicação se existirem
 
 # Python Cache
 __pycache__/

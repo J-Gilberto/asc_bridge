@@ -52,6 +52,23 @@ class PlateRecord(Base):
     def get_access_message(self) -> str:
         return f"Veículo {self.placa} liberado" if self.ativo else f"Veículo {self.placa} bloqueado"
 
+class GuestRecord(Base):
+    __tablename__ = "guest_records"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    guest_id = Column(String, unique=True, nullable=False)  # ID Único do Bridge (ex: DEBUG_D1, ou D1)
+    external_id = Column(String, nullable=True)           # ID Alfanumérico da ASC (ex: 'V-1337', 'D-999')
+    hw_numeric_id = Column(String, nullable=True)         # ID Numérico gerado para o hardware (PersonID)
+    num_conv = Column(String, nullable=True)
+    nome = Column(String, nullable=False)
+    documento = Column(String, nullable=True)
+    dt_ini = Column(DateTime, nullable=False)
+    dt_fim = Column(DateTime, nullable=False)
+    status_hardware = Column(Integer, default=1)  # 1:Pendente, 2:Check-in OK (G2), 4:Expirado
+    imagem_path = Column(String, nullable=True)
+    hw_numeric_id = Column(String, nullable=True)  # ID numérico atual no hardware (muda por check-in)
+    external_id = Column(String, nullable=True) # ID alfanumérico original do ASC (ex: D1337)
+    last_sync = Column(DateTime, default=datetime.utcnow)
+
 engine = create_engine(f"sqlite:///{settings.mapping_db_path}", connect_args={"check_same_thread": False})
 
 with engine.connect() as conn:
@@ -61,6 +78,21 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 def init_db():
     Base.metadata.create_all(bind=engine)
+    
+    # Migração segura: adiciona nova coluna se não existir (ALTER TABLE idempotente)
+    with engine.connect() as conn:
+        try:
+            conn.execute(text("ALTER TABLE guest_records ADD COLUMN hw_numeric_id TEXT"))
+            conn.commit()
+        except Exception:
+            pass  # Coluna já existe, tudo bem
+            
+        try:
+            conn.execute(text("ALTER TABLE guest_records ADD COLUMN external_id TEXT"))
+            conn.commit()
+        except Exception:
+            pass  # Coluna já existe, tudo bem
+    
     db = SessionLocal()
     try:
         if db.query(Device).count() == 0:

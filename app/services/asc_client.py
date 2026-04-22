@@ -134,4 +134,26 @@ class ASCClubClient:
             response.raise_for_status()
             return response.json()
 
+    async def get_convites(self, dia: Optional[str] = None) -> Dict[str, Any]:
+        """Busca a lista de convidados pré-cadastrados para o dia."""
+        token = await self._get_token()
+        params = {}
+        if dia:
+            params["dia"] = dia
+        else:
+            from datetime import datetime
+            params["dia"] = datetime.now().strftime("%Y-%m-%d")
+
+        async with httpx.AsyncClient() as client:
+            # Revertido para GET pois POST retornou 405 (Não Permitido)
+            response = await client.get(
+                f"{self.base_url}/v1/access/convites",
+                headers={"Authorization": f"Bearer {token}"},
+                params=params,
+                timeout=30.0
+            )
+            # Se der erro 500 aqui, o problema está no servidor 192.168.10.8
+            response.raise_for_status()
+            return response.json()
+
 asc_client = ASCClubClient()

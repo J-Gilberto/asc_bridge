@@ -1,6 +1,6 @@
 from typing import Optional, List
 from datetime import datetime
-from app.db.local_db import SessionLocal, IDMapping, Device, FaceRecord, PlateRecord, SyncState
+from app.db.local_db import SessionLocal, IDMapping, Device, FaceRecord, PlateRecord, SyncState, GuestRecord
 
 class MappingService:
     def get_asc_id(self, internal_id: str, equipment_id: str) -> Optional[str]:
@@ -149,6 +149,112 @@ class MappingService:
         try:
             record = db.query(PlateRecord).filter(PlateRecord.placa == plate).first()
             return record.ativo if record else False
+        finally:
+            db.close()
+
+    # --- Guest Sync Methods ---
+    def get_guest(self, guest_id: str) -> Optional[GuestRecord]:
+        db = SessionLocal()
+        try:
+            return db.query(GuestRecord).filter(GuestRecord.guest_id == guest_id).first()
+        finally:
+            db.close()
+
+    def upsert_guest_record(self, guest_id: str, nome: str, num_conv: str, dt_ini: datetime, dt_fim: datetime, external_id: Optional[str] = None):
+        """Salva ou atualiza um convidado no banco local.
+        O external_id é crucial pois será enviado como UniqueID para a catraca.
+        """
+        db = SessionLocal()
+        try:
+            guest = db.query(GuestRecord).filter(GuestRecord.guest_id == guest_id).first()
+            if guest:
+                guest.nome = nome
+                guest.num_conv = num_conv
+                guest.dt_ini = dt_ini
+                guest.dt_fim = dt_fim
+                if external_id:
+                    guest.external_id = external_id
+                guest.last_sync = datetime.utcnow()
+            else:
+                db.add(GuestRecord(
+                    guest_id=guest_id,
+                    nome=nome,
+                    num_conv=num_conv,
+                    dt_ini=dt_ini,
+                    dt_fim=dt_fim,
+                    external_id=external_id
+                ))
+            db.commit()
+        finally:
+            db.close()
+
+    def update_guest_checkin(self, guest_id: str, documento: str, imagem_path: str, hw_numeric_id: str):
+        db = SessionLocal()
+        try:
+            guest = db.query(GuestRecord).filter(GuestRecord.guest_id == guest_id).first()
+            if guest:
+                guest.documento = documento
+                guest.imagem_path = imagem_path
+                guest.hw_numeric_id = hw_numeric_id  # Salva o ID real usado no hardware
+                guest.status_hardware = 2  # Ativo
+                guest.last_sync = datetime.utcnow()
+                db.commit()
+        finally:
+            db.close()
+
+    def get_pending_guests(self) -> List[GuestRecord]:
+        """Lista convidados que ainda não fizeram check-in."""
+        db = SessionLocal()
+        try:
+            return db.query(GuestRecord).filter(GuestRecord.status_hardware == 1).all()
+        finally:
+            db.close()
+
+    def get_expired_guests(self) -> List[GuestRecord]:
+        """Busca convidados ativos cujo horário de validade já expirou."""
+        db = SessionLocal()
+        now = datetime.utcnow()
+        try:
+            return db.query(GuestRecord).filter(
+                GuestRecord.status_hardware == 2,
+                GuestRecord.dt_fim < now
+            ).all()
+        finally:
+            db.close()
+
+    def update_guest_status(self, guest_id: str, status: int):
+        db = SessionLocal()
+        try:
+            guest = db.query(GuestRecord).filter(GuestRecord.guest_id == guest_id).first()
+            if guest:
+                guest.status_hardware = status
+                db.commit()
+        finally:
+            db.close()
+
+    def get_active_checkedin_guests(self) -> List[GuestRecord]:
+        """Lista convidados com check-in feito e ainda dentro do prazo de validade."""
+        db = SessionLocal()
+        now = datetime.utcnow()
+        try:
+            return db.query(GuestRecord).filter(
+                GuestRecord.status_hardware == 2,
+                GuestRecord.dt_fim >= now
+            ).all()
+        finally:
+            db.close()
+
+    def update_guest_hw_id(self, guest_id: str, hw_numeric_id: str):
+        """Atualiza o ID numérico de hardware para um convidado.
+        Chamado pelo Zelador quando re-adiciona convidados ativos com fresh IDs.
+        """
+        db = SessionLocal()
+        try:
+            guest = db.query(GuestRecord).filter(GuestRecord.guest_id == guest_id).first()
+            if guest:
+                guest.hw_numeric_id = hw_numeric_id
+                guest.last_sync = datetime.utcnow()
+                db.commit()
         finally:
             db.close()
 
