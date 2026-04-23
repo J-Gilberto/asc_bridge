@@ -356,9 +356,31 @@ async def run_sync_convites():
 
             if response.get("success"):
                 convites = response.get("data", [])
+                
+                # Se a API retornou uma string em vez de lista, tentar fazer o parse
+                if isinstance(convites, str):
+                    import ast, json
+                    try:
+                        # Tenta JSON normal
+                        convites = json.loads(convites)
+                    except json.JSONDecodeError:
+                        try:
+                            # Tenta parsear como string de um dicionário/lista python (aspas simples)
+                            convites = ast.literal_eval(convites)
+                        except Exception:
+                            logger.info(f"[GUESTS] Mensagem da API imparseável: {convites[:200]}")
+                            convites = []
+
+                if not isinstance(convites, list):
+                    logger.info(f"[GUESTS] Formato inesperado na API: tipo {type(convites)}")
+                    convites = []
+
                 logger.info(f"[GUESTS] Sincronizando {len(convites)} convites...")
                 
                 for c in convites:
+                    if not isinstance(c, dict):
+                        continue
+
                     # guest_id: ID de controle interno (ex: V123)
                     guest_id = str(c.get("idVisitante") or c.get("externalId"))
                     if not guest_id.startswith("V"): 

@@ -24,20 +24,20 @@ async def lifespan(app: FastAPI):
     init_db()
     # Inicia os workers de sincronia em background
     if settings.sync_faces_enabled:
-        asyncio.create_task(sync_worker.run_face_sync())
+        asyncio.create_task(run_sync_faces())
     
     if settings.sync_plates_enabled:
-        asyncio.create_task(sync_worker.run_plate_sync())
+        asyncio.create_task(run_sync_plates())
 
     if settings.sync_guests_enabled:
         # Loop principal de convidados (Verifica novos convites na API ASC)
-        asyncio.create_task(sync_worker.run_sync_convites())
+        asyncio.create_task(run_sync_convites())
         # Zelador (Remove convidados expirados do hardware)
-        asyncio.create_task(sync_worker.run_expiration_watcher())
+        asyncio.create_task(run_expiration_watcher())
     
     # Worker de manutenção master (Limpeza profunda opcional)
     if settings.debug_cleanup_interval > 0:
-        asyncio.create_task(sync_worker.run_master_cleanup_worker())
+        asyncio.create_task(run_nightly_cleanup_worker())
 
     logger.info(f"Bridge started (Faces Sync: {settings.sync_faces_enabled}, Plates Sync: {settings.sync_plates_enabled}, Guests Sync: {settings.sync_guests_enabled})")
     yield
